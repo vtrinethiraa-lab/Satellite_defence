@@ -10,6 +10,39 @@ const overlayEyebrow = document.querySelector("#overlay-eyebrow");
 const overlayTitle = document.querySelector("#overlay-title");
 const overlayMessage = document.querySelector("#overlay-message");
 
+const debrisTypes = {
+  small: {
+    radius: 5,
+    speed: 82,
+    hitPoints: 1,
+    score: 150,
+    fill: "#71d9f3",
+    stroke: "#d8fbff",
+    glow: "#54d5ff",
+    vertices: [[0, -1.5], [0.28, -0.32], [1, -0.05], [0.12, 0.22], [-0.38, 1], [-0.3, 0.15], [-0.92, -0.18]],
+  },
+  medium: {
+    radius: 9,
+    speed: 54,
+    hitPoints: 1,
+    score: 100,
+    fill: "#e9a37a",
+    stroke: "#ffd0a9",
+    glow: "#ff9b68",
+    vertices: [[0, -1], [0.65, -0.75], [1, -0.15], [0.72, 0.35], [0.9, 0.82], [0.08, 0.7], [-0.4, 1], [-0.72, 0.28], [-1, -0.04], [-0.55, -0.66]],
+  },
+  large: {
+    radius: 14,
+    speed: 36,
+    hitPoints: 2,
+    score: 250,
+    fill: "#9972cf",
+    stroke: "#d7c2ff",
+    glow: "#a77cff",
+    vertices: [[-0.2, -1], [0.5, -0.94], [0.8, -0.42], [1, 0.08], [0.62, 0.38], [0.9, 0.8], [0.1, 0.92], [-0.28, 0.66], [-0.82, 0.9], [-0.95, 0.12], [-0.61, -0.43]],
+  },
+};
+
 const game = {
   active: false,
   score: 0,
@@ -85,22 +118,42 @@ function spawnAsteroid() {
     return;
   }
   const target = availableSatellites[Math.floor(Math.random() * availableSatellites.length)];
-  const margin = 24;
-  const startX = margin + Math.random() * Math.max(1, game.width - margin * 2);
-  const startY = -18;
+  const largeChance = Math.min(0.3, 0.1 + game.score / 5000);
+  const roll = Math.random();
+  const type = roll < 0.42 ? "small" : roll > 1 - largeChance ? "large" : "medium";
+  const profile = debrisTypes[type];
+  const margin = profile.radius * 2 + 6;
+  const edge = Math.floor(Math.random() * 4);
+  let startX;
+  let startY;
+  if (edge === 0) {
+    startX = Math.random() * game.width;
+    startY = -margin;
+  } else if (edge === 1) {
+    startX = game.width + margin;
+    startY = Math.random() * game.height;
+  } else if (edge === 2) {
+    startX = Math.random() * game.width;
+    startY = game.height + margin;
+  } else {
+    startX = -margin;
+    startY = Math.random() * game.height;
+  }
   const targetX = target.x;
   const targetY = target.y;
   const angle = Math.atan2(targetY - startY, targetX - startX);
-  const speed = 38 + Math.random() * 23 + Math.min(game.score, 500) * 0.025;
+  const speed = (profile.speed + Math.random() * profile.speed * 0.2) + Math.min(game.score, 500) * 0.025;
   game.asteroids.push({
     x: startX,
     y: startY,
     vx: Math.cos(angle) * speed,
     vy: Math.sin(angle) * speed,
-    radius: 5 + Math.random() * 4,
+    type,
+    radius: profile.radius * (0.85 + Math.random() * 0.3),
+    hitPoints: profile.hitPoints,
+    maxHitPoints: profile.hitPoints,
     rotation: Math.random() * Math.PI,
-    spin: (Math.random() - 0.5) * 2,
-    sides: 6 + Math.floor(Math.random() * 3),
+    spin: (Math.random() - 0.5) * 2.5,
     targetId: target.id,
   });
 }
@@ -149,7 +202,11 @@ function update(delta) {
       if (game.satellites.every((satellite) => satellite.health <= 0)) endMission();
       return false;
     }
-    return asteroid.y < game.height + 20 && asteroid.x > -30 && asteroid.x < game.width + 30;
+    const margin = asteroid.radius * 4 + 8;
+    return asteroid.y > -margin
+      && asteroid.y < game.height + margin
+      && asteroid.x > -margin
+      && asteroid.x < game.width + margin;
   });
 
   game.interceptors = game.interceptors.filter((interceptor) => {
@@ -162,9 +219,12 @@ function update(delta) {
 
       game.asteroids = game.asteroids.filter((asteroid) => {
         if (Math.hypot(asteroid.x - interceptor.targetX, asteroid.y - interceptor.targetY) < interceptor.radius + asteroid.radius) {
-          game.score += 100;
-          updateHud();
-          return false;
+          asteroid.hitPoints -= 1;
+          if (asteroid.hitPoints <= 0) {
+            game.score += debrisTypes[asteroid.type].score;
+            updateHud();
+            return false;
+          }
         }
         return true;
       });
@@ -384,27 +444,7 @@ function draw() {
     context.setLineDash([]);
   }
 
-  for (const asteroid of game.asteroids) {
-    context.save();
-    context.translate(asteroid.x, asteroid.y);
-    context.rotate(asteroid.rotation);
-    context.fillStyle = "#e9a37a";
-    context.strokeStyle = "#ffd0a9";
-    context.lineWidth = 1;
-    context.beginPath();
-    for (let side = 0; side < asteroid.sides; side += 1) {
-      const angle = (side / asteroid.sides) * Math.PI * 2;
-      const variation = side % 2 === 0 ? 1 : 0.72;
-      const x = Math.cos(angle) * asteroid.radius * variation;
-      const y = Math.sin(angle) * asteroid.radius * variation;
-      if (side === 0) context.moveTo(x, y);
-      else context.lineTo(x, y);
-    }
-    context.closePath();
-    context.fill();
-    context.stroke();
-    context.restore();
-  }
+  for (const asteroid of game.asteroids) drawAsteroid(asteroid);
 
   for (const interceptor of game.interceptors) {
     let x = interceptor.targetX;
@@ -427,6 +467,58 @@ function draw() {
   }
 
   for (const satellite of game.satellites) drawSatellite(satellite);
+}
+
+function drawAsteroid(asteroid) {
+  const profile = debrisTypes[asteroid.type];
+  context.save();
+  context.translate(asteroid.x, asteroid.y);
+  context.rotate(asteroid.rotation);
+  context.fillStyle = profile.fill;
+  context.strokeStyle = profile.stroke;
+  context.lineWidth = asteroid.type === "small" ? 1.2 : 1;
+  context.shadowColor = profile.glow;
+  context.shadowBlur = asteroid.type === "large" ? 12 : 7;
+  context.beginPath();
+  profile.vertices.forEach(([x, y], index) => {
+    const pointX = x * asteroid.radius;
+    const pointY = y * asteroid.radius;
+    if (index === 0) context.moveTo(pointX, pointY);
+    else context.lineTo(pointX, pointY);
+  });
+  context.closePath();
+  context.fill();
+  context.stroke();
+
+  context.shadowBlur = 0;
+  if (asteroid.type === "small") {
+    context.strokeStyle = "rgba(255, 255, 255, 0.72)";
+    context.beginPath();
+    context.moveTo(-asteroid.radius * 0.35, asteroid.radius * 0.18);
+    context.lineTo(asteroid.radius * 0.45, -asteroid.radius * 0.42);
+    context.stroke();
+  } else if (asteroid.type === "medium") {
+    context.fillStyle = "rgba(79, 41, 39, 0.38)";
+    context.beginPath();
+    context.arc(-asteroid.radius * 0.25, -asteroid.radius * 0.12, asteroid.radius * 0.2, 0, Math.PI * 2);
+    context.arc(asteroid.radius * 0.38, asteroid.radius * 0.32, asteroid.radius * 0.13, 0, Math.PI * 2);
+    context.fill();
+  } else {
+    context.strokeStyle = "rgba(241, 219, 255, 0.78)";
+    context.lineWidth = 1.4;
+    context.beginPath();
+    context.moveTo(-asteroid.radius * 0.12, -asteroid.radius * 0.35);
+    context.lineTo(asteroid.radius * 0.08, 0);
+    context.lineTo(-asteroid.radius * 0.22, asteroid.radius * 0.3);
+    context.stroke();
+    for (let index = 0; index < asteroid.hitPoints; index += 1) {
+      context.fillStyle = "#f0ddff";
+      context.beginPath();
+      context.arc((index - 0.5) * 5, asteroid.radius + 4, 1.5, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+  context.restore();
 }
 
 function tick(timestamp) {
