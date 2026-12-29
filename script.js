@@ -62,7 +62,8 @@ const game = {
 
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
-  const ratio = window.devicePixelRatio || 1;
+  if (bounds.width === 0 || bounds.height === 0) return;
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
   game.width = bounds.width;
   game.height = bounds.height;
   canvas.width = Math.round(bounds.width * ratio);
@@ -532,6 +533,7 @@ function tick(timestamp) {
 
 startButton.addEventListener("click", startMission);
 canvas.addEventListener("pointerdown", fireInterceptor);
-window.addEventListener("resize", resizeCanvas);
+const canvasResizeObserver = new ResizeObserver(resizeCanvas);
+canvasResizeObserver.observe(canvas);
 resizeCanvas();
 updateHud();
