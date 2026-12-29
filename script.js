@@ -9,7 +9,11 @@ const shieldsDisplay = document.querySelector("#shields");
 const overlayEyebrow = document.querySelector("#overlay-eyebrow");
 const overlayTitle = document.querySelector("#overlay-title");
 const overlayMessage = document.querySelector("#overlay-message");
+const shieldButton = document.querySelector("#shield-button");
 const aimSpeed = 280;
+const shieldDuration = 3;
+const shieldCooldown = 10;
+const shieldRadius = 34;
 
 const debrisTypes = {
   small: {
@@ -56,6 +60,8 @@ const game = {
   stars: [],
   aim: { x: 0, y: 0, visible: false },
   keys: new Set(),
+  shield: { active: false, remaining: 0, cooldownRemaining: 0 },
+  shieldImpacts: [],
   satellites: [
     { id: "aegis", name: "AEGIS", kind: "hub", x: 0, y: 0, health: 3, maxHealth: 3 },
     { id: "relay", name: "RELAY", kind: "relay", x: 0, y: 0, health: 3, maxHealth: 3 },
@@ -99,6 +105,27 @@ function updateHud() {
   shieldsDisplay.textContent = String(game.satellites.filter((satellite) => satellite.health > 0).length).padStart(2, "0");
 }
 
+function updateShieldHud() {
+  let label = "ACTIVATE SHIELD · S";
+  if (!game.active) {
+    label = "SHIELD · S";
+  } else if (game.shield.active) {
+    label = `SHIELD ACTIVE · ${Math.ceil(game.shield.remaining)}s`;
+  } else if (game.shield.cooldownRemaining > 0) {
+    label = `SHIELD RECHARGING · ${Math.ceil(game.shield.cooldownRemaining)}s`;
+  }
+  shieldButton.disabled = !game.active || game.shield.active || game.shield.cooldownRemaining > 0;
+  if (shieldButton.textContent !== label) shieldButton.textContent = label;
+}
+
+function activateShield() {
+  if (!game.active || game.shield.active || game.shield.cooldownRemaining > 0) return;
+  game.shield.active = true;
+  game.shield.remaining = shieldDuration;
+  game.shield.cooldownRemaining = shieldCooldown;
+  updateShieldHud();
+}
+
 function startMission() {
   game.active = true;
   game.score = 0;
@@ -106,14 +133,23 @@ function startMission() {
   game.spawnTimer = 0;
   game.asteroids = [];
   game.interceptors = [];
+  game.shield.active = false;
+  game.shield.remaining = 0;
+  game.shield.cooldownRemaining = 0;
+  game.shieldImpacts = [];
   for (const satellite of game.satellites) satellite.health = satellite.maxHealth;
   overlay.hidden = true;
   updateHud();
+  updateShieldHud();
   canvas.focus();
 }
 
 function endMission() {
   game.active = false;
+  game.shield.active = false;
+  game.shield.remaining = 0;
+  game.shieldImpacts = [];
+  updateShieldHud();
   overlay.hidden = false;
   overlayEyebrow.textContent = "MISSION COMPLETE";
   overlayTitle.textContent = "Network offline.";
@@ -204,6 +240,12 @@ function handlePointerDown(event) {
 
 function handleKeyDown(event) {
   if (!game.active) return;
+  if (event.code === "Space" && event.target === shieldButton) return;
+  if (event.code === "KeyS") {
+    event.preventDefault();
+    if (!event.repeat) activateShield();
+    return;
+  }
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
     event.preventDefault();
     game.keys.add(event.key);

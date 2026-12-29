@@ -23,7 +23,7 @@
           <div>
             <p class="eyebrow">MISSION CONTROL / EARTH ORBIT</p>
             <h1 id="game-title">Protect the satellite network.</h1>
-            <p class="instructions">Move your pointer or use arrow keys to aim. Click, tap, or press Space to fire.</p>
+            <p class="instructions">Aim with the pointer or arrow keys; click or press Space to fire. Press S to shield.</p>
           </div>
           <div class="stats" aria-label="Mission statistics">
             <div class="stat">
@@ -34,6 +34,7 @@
               <span class="stat-label">NODES ONLINE</span>
               <strong id="shields">03</strong>
             </div>
+            <button id="shield-button" class="shield-button" type="button" aria-keyshortcuts="S" disabled>SHIELD · S</button>
           </div>
         </div>
 
@@ -57,7 +58,7 @@
                 </div>
                 <div class="brief-item">
                   <span class="brief-label">CONTROLS</span>
-                  <p>Move the pointer or use arrow keys to aim; click, tap, or press Space to fire.</p>
+                  <p>Press S or activate the shield button to block debris for 3 seconds. Recharges in 10 seconds.</p>
                 </div>
                 <div class="brief-item">
                   <span class="brief-label">DEBRIS DATA</span>
@@ -70,7 +71,7 @@
 
         <footer class="game-footer">
           <span><span class="key-hint">CLICK / SPACE</span> TO FIRE</span>
-          <span class="footer-note">ARROWS TO AIM</span>
+          <span class="footer-note">ARROWS: AIM · S: SHIELD</span>
         </footer>
       </section>
       <p class="page-caption">A small orbital defence simulation</p>
