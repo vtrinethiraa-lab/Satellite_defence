@@ -211,6 +211,11 @@ function endMission(destroyedSatellite) {
 }
 
 function completeLevel() {
+  const destroyedSatellite = game.satellites.find((satellite) => satellite.health <= 0);
+  if (destroyedSatellite) {
+    endMission(destroyedSatellite);
+    return;
+  }
   finishMission(true);
 }
 
