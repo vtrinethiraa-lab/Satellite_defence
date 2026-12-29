@@ -107,6 +107,11 @@ function updateHud() {
   shieldsDisplay.textContent = String(game.satellites.filter((satellite) => satellite.health > 0).length).padStart(2, "0");
 }
 
+function awardDebrisScore(asteroid) {
+  game.score += debrisTypes[asteroid.type].score;
+  updateHud();
+}
+
 function updateShieldHud() {
   let label = "ACTIVATE SHIELD · S";
   if (!game.active) {
@@ -348,6 +353,7 @@ function update(delta) {
       }
       if (shieldImpact) {
         game.shieldImpacts.push({ ...shieldImpact, age: 0, duration: 0.45 });
+        awardDebrisScore(asteroid);
         return false;
       }
     }
@@ -373,6 +379,7 @@ function update(delta) {
     if (protectedSatellite && satelliteShieldImpact) {
       protectedSatellite.shieldRechargeRemaining = satelliteShieldCooldown;
       game.shieldImpacts.push({ ...satelliteShieldImpact, age: 0, duration: 0.45 });
+      awardDebrisScore(asteroid);
       return false;
     }
 
@@ -418,8 +425,7 @@ function update(delta) {
         if (Math.hypot(asteroid.x - interceptor.targetX, asteroid.y - interceptor.targetY) < interceptor.radius + asteroid.radius) {
           asteroid.hitPoints -= 1;
           if (asteroid.hitPoints <= 0) {
-            game.score += debrisTypes[asteroid.type].score;
-            updateHud();
+            awardDebrisScore(asteroid);
             return false;
           }
         }
