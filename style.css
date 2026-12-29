@@ -136,6 +136,7 @@ h1 {
 
 .stats {
   gap: 28px;
+  flex-wrap: wrap;
 }
 
 .stat {

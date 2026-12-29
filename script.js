@@ -6,6 +6,9 @@ const overlay = document.querySelector("#game-overlay");
 const startButton = document.querySelector("#start-button");
 const scoreDisplay = document.querySelector("#score");
 const shieldsDisplay = document.querySelector("#shields");
+const networkHealthDisplay = document.querySelector("#network-health");
+const missionTimerDisplay = document.querySelector("#mission-timer");
+const debrisCountdownDisplay = document.querySelector("#debris-countdown");
 const overlayEyebrow = document.querySelector("#overlay-eyebrow");
 const overlayTitle = document.querySelector("#overlay-title");
 const overlayMessage = document.querySelector("#overlay-message");
@@ -55,6 +58,7 @@ const game = {
   score: 0,
   lastFrame: 0,
   spawnTimer: 0,
+  elapsedTime: 0,
   width: 0,
   height: 0,
   asteroids: [],
@@ -105,6 +109,23 @@ function resizeCanvas() {
 function updateHud() {
   scoreDisplay.textContent = String(game.score).padStart(4, "0");
   shieldsDisplay.textContent = String(game.satellites.filter((satellite) => satellite.health > 0).length).padStart(2, "0");
+  const totalHealth = game.satellites.reduce((total, satellite) => total + satellite.health, 0);
+  const maxHealth = game.satellites.reduce((total, satellite) => total + satellite.maxHealth, 0);
+  networkHealthDisplay.textContent = `${String(totalHealth).padStart(2, "0")}/${String(maxHealth).padStart(2, "0")}`;
+}
+
+function formatMissionTime(seconds) {
+  const totalSeconds = Math.floor(seconds);
+  const minutes = Math.floor(totalSeconds / 60);
+  const remainingSeconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
+}
+
+function updateTimerHud(spawnInterval = Math.max(0.48, 1.35 - game.score * 0.0015)) {
+  missionTimerDisplay.textContent = formatMissionTime(game.elapsedTime);
+  debrisCountdownDisplay.textContent = game.active
+    ? `${Math.ceil(Math.max(0, spawnInterval - game.spawnTimer))}s`
+    : "--";
 }
 
 function awardDebrisScore(asteroid) {
@@ -139,6 +160,7 @@ function startMission() {
   game.score = 0;
   game.lastFrame = 0;
   game.spawnTimer = 0;
+  game.elapsedTime = 0;
   game.asteroids = [];
   game.interceptors = [];
   game.shield.active = false;
@@ -152,6 +174,7 @@ function startMission() {
   overlay.hidden = true;
   updateHud();
   updateShieldHud();
+  updateTimerHud();
   canvas.focus();
 }
 
@@ -163,6 +186,7 @@ function endMission(destroyedSatellite) {
   game.interceptors = [];
   game.keys.clear();
   updateShieldHud();
+  updateTimerHud();
   overlay.hidden = false;
   overlayEyebrow.textContent = "MISSION FAILED";
   overlayTitle.textContent = destroyedSatellite ? `${destroyedSatellite.name} lost.` : "Network offline.";
@@ -304,6 +328,7 @@ function findSweptCircleImpact(startX, startY, endX, endY, centerX, centerY, rad
 }
 
 function update(delta) {
+  game.elapsedTime += delta;
   game.shield.remaining = Math.max(0, game.shield.remaining - delta);
   game.shield.cooldownRemaining = Math.max(0, game.shield.cooldownRemaining - delta);
   game.shield.active = game.shield.remaining > 0;
@@ -431,6 +456,7 @@ function update(delta) {
         }
         return true;
       });
+      updateTimerHud(spawnInterval);
     }
     return true;
   });
@@ -839,4 +865,5 @@ canvasResizeObserver.observe(canvas);
 resizeCanvas();
 updateHud();
 updateShieldHud();
+updateTimerHud();
 requestAnimationFrame(tick);
