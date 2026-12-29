@@ -173,6 +173,11 @@ h1 {
   touch-action: manipulation;
 }
 
+#game-canvas:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: -3px;
+}
+
 .game-overlay {
   position: absolute;
   inset: 0;

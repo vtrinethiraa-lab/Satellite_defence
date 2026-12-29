@@ -23,7 +23,7 @@
           <div>
             <p class="eyebrow">MISSION CONTROL / EARTH ORBIT</p>
             <h1 id="game-title">Protect the satellite network.</h1>
-            <p class="instructions">Click or tap to launch an interceptor and destroy incoming debris.</p>
+            <p class="instructions">Move your pointer or use arrow keys to aim. Click, tap, or press Space to fire.</p>
           </div>
           <div class="stats" aria-label="Mission statistics">
             <div class="stat">
@@ -38,7 +38,7 @@
         </div>
 
         <div class="game-frame">
-          <canvas id="game-canvas" aria-label="Satellite defence network game area">
+          <canvas id="game-canvas" tabindex="0" aria-label="Satellite defence network game area" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Space">
             Your browser does not support the canvas game.
           </canvas>
           <div class="game-overlay" id="game-overlay">
@@ -57,7 +57,7 @@
                 </div>
                 <div class="brief-item">
                   <span class="brief-label">CONTROLS</span>
-                  <p>Click or tap near debris to launch an interceptor.</p>
+                  <p>Move the pointer or use arrow keys to aim; click, tap, or press Space to fire.</p>
                 </div>
                 <div class="brief-item">
                   <span class="brief-label">DEBRIS DATA</span>
@@ -69,8 +69,8 @@
         </div>
 
         <footer class="game-footer">
-          <span><span class="key-hint">CLICK</span> TO FIRE INTERCEPTOR</span>
-          <span class="footer-note">KEEP THE ORBIT CLEAR</span>
+          <span><span class="key-hint">CLICK / SPACE</span> TO FIRE</span>
+          <span class="footer-note">ARROWS TO AIM</span>
         </footer>
       </section>
       <p class="page-caption">A small orbital defence simulation</p>
