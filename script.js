@@ -14,6 +14,7 @@ const overlayTitle = document.querySelector("#overlay-title");
 const overlayMessage = document.querySelector("#overlay-message");
 const shieldButton = document.querySelector("#shield-button");
 const aimSpeed = 280;
+const levelDuration = 60;
 const shieldDuration = 3;
 const shieldCooldown = 10;
 const shieldRadius = 34;
@@ -178,20 +179,39 @@ function startMission() {
   canvas.focus();
 }
 
-function endMission(destroyedSatellite) {
+function finishMission(completed, destroyedSatellite) {
+  if (!game.active) return;
   game.active = false;
   game.shield.active = false;
   game.shield.remaining = 0;
+  if (completed) game.elapsedTime = levelDuration;
   game.shieldImpacts = [];
+  game.asteroids = [];
   game.interceptors = [];
   game.keys.clear();
   updateShieldHud();
   updateTimerHud();
   overlay.hidden = false;
-  overlayEyebrow.textContent = "MISSION FAILED";
-  overlayTitle.textContent = destroyedSatellite ? `${destroyedSatellite.name} lost.` : "Network offline.";
-  overlayMessage.textContent = `You cleared ${game.score} pieces of debris. Ready to defend the network again?`;
-  startButton.innerHTML = 'Restart Game <span aria-hidden="true">→</span>';
+  overlayEyebrow.textContent = completed ? "LEVEL 1 COMPLETE" : "MISSION FAILED";
+  overlayTitle.textContent = completed
+    ? "Level 1 clear!"
+    : destroyedSatellite
+      ? `${destroyedSatellite.name} lost.`
+      : "Network offline.";
+  overlayMessage.textContent = completed
+    ? `All three satellites survived. Survival time: ${formatMissionTime(game.elapsedTime)}. Final score: ${game.score}.`
+    : `Survival time: ${formatMissionTime(game.elapsedTime)}. Final score: ${game.score}. Ready to try again?`;
+  startButton.innerHTML = completed
+    ? 'Play Again <span aria-hidden="true">→</span>'
+    : 'Retry Mission <span aria-hidden="true">→</span>';
+}
+
+function endMission(destroyedSatellite) {
+  finishMission(false, destroyedSatellite);
+}
+
+function completeLevel() {
+  finishMission(true);
 }
 
 function spawnAsteroid() {
@@ -459,6 +479,7 @@ function update(delta) {
     }
     return true;
   });
+  if (game.active && game.elapsedTime >= levelDuration) completeLevel();
   updateTimerHud(spawnInterval);
 }
 
