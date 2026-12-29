@@ -162,7 +162,7 @@ h1 {
   aspect-ratio: 16 / 8.2;
   border: 1px solid rgba(151, 183, 214, 0.15);
   border-radius: 9px;
-  background: #081626;
+  background: #070817;
 }
 
 #game-canvas {
@@ -180,55 +180,12 @@ h1 {
   place-items: center;
   overflow: hidden;
   padding: clamp(24px, 5vw, 64px);
-  background:
-    linear-gradient(105deg, rgba(5, 14, 25, 0.97) 0%, rgba(5, 14, 25, 0.82) 57%, rgba(5, 14, 25, 0.43) 100%),
-    radial-gradient(ellipse at 83% 42%, rgba(56, 91, 140, 0.34), transparent 46%);
+  background: transparent;
   text-align: left;
 }
 
 .game-overlay[hidden] {
   display: none;
-}
-
-.game-overlay::before {
-  position: absolute;
-  inset: 0;
-  background-image:
-    radial-gradient(1px 1px at 8% 16%, #d9f4ff 99%, transparent),
-    radial-gradient(1px 1px at 27% 70%, #d9f4ff 99%, transparent),
-    radial-gradient(1.5px 1.5px at 46% 23%, #d9f4ff 99%, transparent),
-    radial-gradient(1px 1px at 64% 83%, #d9f4ff 99%, transparent),
-    radial-gradient(1px 1px at 90% 15%, #d9f4ff 99%, transparent),
-    radial-gradient(1px 1px at 73% 34%, #d9f4ff 99%, transparent);
-  background-size: 230px 190px, 270px 230px, 310px 240px, 220px 210px, 350px 280px, 290px 250px;
-  content: "";
-  opacity: 0.55;
-  pointer-events: none;
-}
-
-.planet {
-  position: absolute;
-  top: 12%;
-  right: 12%;
-  width: clamp(100px, 15vw, 176px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle at 32% 28%, #b7d8e8 0, #668da9 27%, #354d78 63%, #20294e 100%);
-  box-shadow: 0 0 54px rgba(84, 147, 195, 0.35), inset -17px -12px 28px rgba(5, 11, 31, 0.55);
-  opacity: 0.82;
-  pointer-events: none;
-}
-
-.planet::after {
-  position: absolute;
-  top: 36%;
-  left: -25%;
-  width: 150%;
-  height: 30%;
-  border: 1px solid rgba(187, 223, 242, 0.58);
-  border-radius: 50%;
-  content: "";
-  transform: rotate(-24deg);
 }
 
 .title-screen {
@@ -421,13 +378,6 @@ h1 {
   .brief-item + .brief-item {
     margin-top: 8px;
     padding-top: 8px;
-  }
-
-  .planet {
-    top: 5%;
-    right: 7%;
-    width: 88px;
-    opacity: 0.55;
   }
 
   .game-footer {

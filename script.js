@@ -38,6 +38,7 @@ function resizeCanvas() {
     y: Math.random() * game.height,
     radius: Math.random() * 1.2 + 0.3,
     alpha: Math.random() * 0.55 + 0.2,
+    color: Math.random() < 0.25 ? "#b8b8ff" : "#d7e8ff",
   }));
   draw();
 }
@@ -172,19 +173,108 @@ function drawSatellite() {
   context.restore();
 }
 
-function draw() {
-  context.clearRect(0, 0, game.width, game.height);
-  context.fillStyle = "#081626";
+function drawPlanet(x, y, radius, colors, hasRings) {
+  context.save();
+  context.translate(x, y);
+
+  if (hasRings) {
+    context.rotate(-0.28);
+    context.strokeStyle = "rgba(171, 174, 236, 0.38)";
+    context.lineWidth = Math.max(1, radius * 0.035);
+    context.beginPath();
+    context.ellipse(0, 0, radius * 1.55, radius * 0.36, 0, 0, Math.PI * 2);
+    context.stroke();
+    context.rotate(0.28);
+  }
+
+  const surface = context.createRadialGradient(
+    -radius * 0.34,
+    -radius * 0.38,
+    radius * 0.04,
+    0,
+    0,
+    radius * 1.2,
+  );
+  surface.addColorStop(0, colors[0]);
+  surface.addColorStop(0.32, colors[1]);
+  surface.addColorStop(0.72, colors[2]);
+  surface.addColorStop(1, colors[3]);
+
+  context.beginPath();
+  context.arc(0, 0, radius, 0, Math.PI * 2);
+  context.fillStyle = surface;
+  context.shadowColor = colors[1];
+  context.shadowBlur = radius * 0.35;
+  context.fill();
+  context.restore();
+}
+
+function drawSpaceBackground() {
+  const background = context.createLinearGradient(0, 0, game.width, game.height);
+  background.addColorStop(0, "#050611");
+  background.addColorStop(0.48, "#11102d");
+  background.addColorStop(0.78, "#102445");
+  background.addColorStop(1, "#060d1c");
+  context.fillStyle = background;
+  context.fillRect(0, 0, game.width, game.height);
+
+  const glowRadius = Math.max(game.width, game.height) * 0.58;
+  const purpleGlow = context.createRadialGradient(
+    game.width * 0.72,
+    game.height * 0.3,
+    0,
+    game.width * 0.72,
+    game.height * 0.3,
+    glowRadius,
+  );
+  purpleGlow.addColorStop(0, "rgba(105, 67, 170, 0.3)");
+  purpleGlow.addColorStop(0.45, "rgba(65, 58, 133, 0.15)");
+  purpleGlow.addColorStop(1, "rgba(65, 58, 133, 0)");
+  context.fillStyle = purpleGlow;
+  context.fillRect(0, 0, game.width, game.height);
+
+  const blueGlow = context.createRadialGradient(
+    game.width * 0.18,
+    game.height * 0.78,
+    0,
+    game.width * 0.18,
+    game.height * 0.78,
+    glowRadius * 0.8,
+  );
+  blueGlow.addColorStop(0, "rgba(35, 95, 150, 0.19)");
+  blueGlow.addColorStop(1, "rgba(35, 95, 150, 0)");
+  context.fillStyle = blueGlow;
   context.fillRect(0, 0, game.width, game.height);
 
   for (const star of game.stars) {
     context.globalAlpha = star.alpha;
-    context.fillStyle = "#d7e8ff";
+    context.fillStyle = star.color;
     context.beginPath();
     context.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
     context.fill();
   }
   context.globalAlpha = 1;
+
+  const planetScale = Math.min(game.width, game.height);
+  drawPlanet(
+    game.width * 0.78,
+    game.height * 0.29,
+    planetScale * 0.17,
+    ["#d3c5f0", "#8479bd", "#494374", "#191a38"],
+    true,
+  );
+  drawPlanet(
+    game.width * 0.14,
+    game.height * 0.63,
+    planetScale * 0.055,
+    ["#d3eaff", "#729bc4", "#385477", "#17243f"],
+    false,
+  );
+}
+
+function draw() {
+  context.clearRect(0, 0, game.width, game.height);
+  drawSpaceBackground();
 
   context.strokeStyle = "rgba(102, 226, 209, 0.09)";
   context.setLineDash([4, 8]);
