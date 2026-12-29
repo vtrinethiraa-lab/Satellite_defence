@@ -14,6 +14,8 @@ const aimSpeed = 280;
 const shieldDuration = 3;
 const shieldCooldown = 10;
 const shieldRadius = 34;
+const satelliteShieldBuffer = 6;
+const satelliteShieldCooldown = 5;
 
 const debrisTypes = {
   small: {
@@ -63,9 +65,9 @@ const game = {
   shield: { active: false, remaining: 0, cooldownRemaining: 0 },
   shieldImpacts: [],
   satellites: [
-    { id: "aegis", name: "AEGIS", kind: "hub", x: 0, y: 0, collisionRadius: 26, health: 3, maxHealth: 3 },
-    { id: "relay", name: "RELAY", kind: "relay", x: 0, y: 0, collisionRadius: 24, health: 3, maxHealth: 3 },
-    { id: "scout", name: "SCOUT", kind: "scout", x: 0, y: 0, collisionRadius: 20, health: 3, maxHealth: 3 },
+    { id: "aegis", name: "AEGIS", kind: "hub", x: 0, y: 0, collisionRadius: 26, health: 3, maxHealth: 3, shieldRechargeRemaining: 0 },
+    { id: "relay", name: "RELAY", kind: "relay", x: 0, y: 0, collisionRadius: 24, health: 3, maxHealth: 3, shieldRechargeRemaining: 0 },
+    { id: "scout", name: "SCOUT", kind: "scout", x: 0, y: 0, collisionRadius: 20, health: 3, maxHealth: 3, shieldRechargeRemaining: 0 },
   ],
 };
 
@@ -138,7 +140,10 @@ function startMission() {
   game.shield.remaining = 0;
   game.shield.cooldownRemaining = 0;
   game.shieldImpacts = [];
-  for (const satellite of game.satellites) satellite.health = satellite.maxHealth;
+  for (const satellite of game.satellites) {
+    satellite.health = satellite.maxHealth;
+    satellite.shieldRechargeRemaining = 0;
+  }
   overlay.hidden = true;
   updateHud();
   updateShieldHud();
@@ -296,6 +301,9 @@ function update(delta) {
   game.shield.cooldownRemaining = Math.max(0, game.shield.cooldownRemaining - delta);
   game.shield.active = game.shield.remaining > 0;
   updateShieldHud();
+  for (const satellite of game.satellites) {
+    satellite.shieldRechargeRemaining = Math.max(0, satellite.shieldRechargeRemaining - delta);
+  }
 
   const horizontal = Number(game.keys.has("ArrowRight")) - Number(game.keys.has("ArrowLeft"));
   const vertical = Number(game.keys.has("ArrowDown")) - Number(game.keys.has("ArrowUp"));
@@ -339,6 +347,30 @@ function update(delta) {
         game.shieldImpacts.push({ ...shieldImpact, age: 0, duration: 0.45 });
         return false;
       }
+    }
+
+    let satelliteShieldImpact = null;
+    let protectedSatellite = null;
+    for (const satellite of game.satellites) {
+      if (satellite.health <= 0 || satellite.shieldRechargeRemaining > 0) continue;
+      satelliteShieldImpact = findSweptCircleImpact(
+        previousX,
+        previousY,
+        asteroid.x,
+        asteroid.y,
+        satellite.x,
+        satellite.y,
+        asteroid.radius + satellite.collisionRadius + satelliteShieldBuffer,
+      );
+      if (satelliteShieldImpact) {
+        protectedSatellite = satellite;
+        break;
+      }
+    }
+    if (protectedSatellite && satelliteShieldImpact) {
+      protectedSatellite.shieldRechargeRemaining = satelliteShieldCooldown;
+      game.shieldImpacts.push({ ...satelliteShieldImpact, age: 0, duration: 0.45 });
+      return false;
     }
 
     const target = game.satellites.find((satellite) => satellite.id === asteroid.targetId);
@@ -641,6 +673,29 @@ function draw(timestamp = 0) {
 }
 
 function drawShieldEffects(timestamp) {
+  for (const satellite of game.satellites) {
+    if (satellite.health <= 0) continue;
+    const rechargeProgress = 1 - satellite.shieldRechargeRemaining / satelliteShieldCooldown;
+    const charged = satellite.shieldRechargeRemaining === 0;
+    context.save();
+    context.globalAlpha = charged ? 0.6 : 0.75;
+    context.strokeStyle = charged ? "rgba(102, 226, 209, 0.8)" : "rgba(143, 166, 207, 0.75)";
+    context.lineWidth = charged ? 1 : 1.5;
+    context.setLineDash(charged ? [2, 5] : []);
+    context.shadowColor = charged ? "#66e2d1" : "#8fa6cf";
+    context.shadowBlur = charged ? 7 : 3;
+    context.beginPath();
+    context.arc(
+      satellite.x,
+      satellite.y,
+      satellite.collisionRadius + satelliteShieldBuffer,
+      -Math.PI / 2,
+      -Math.PI / 2 + Math.PI * 2 * rechargeProgress,
+    );
+    context.stroke();
+    context.restore();
+  }
+
   if (game.shield.active) {
     const pulse = 0.75 + Math.sin(timestamp * 0.008) * 0.1;
     for (const satellite of game.satellites) {
