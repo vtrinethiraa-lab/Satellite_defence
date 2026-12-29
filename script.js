@@ -9,6 +9,7 @@ const shieldsDisplay = document.querySelector("#shields");
 const overlayEyebrow = document.querySelector("#overlay-eyebrow");
 const overlayTitle = document.querySelector("#overlay-title");
 const overlayMessage = document.querySelector("#overlay-message");
+const aimSpeed = 280;
 
 const debrisTypes = {
   small: {
@@ -53,6 +54,8 @@ const game = {
   asteroids: [],
   interceptors: [],
   stars: [],
+  aim: { x: 0, y: 0, visible: false },
+  keys: new Set(),
   satellites: [
     { id: "aegis", name: "AEGIS", kind: "hub", x: 0, y: 0, health: 3, maxHealth: 3 },
     { id: "relay", name: "RELAY", kind: "relay", x: 0, y: 0, health: 3, maxHealth: 3 },
@@ -64,8 +67,12 @@ function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
   if (bounds.width === 0 || bounds.height === 0) return;
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  const previousWidth = game.width;
+  const previousHeight = game.height;
   game.width = bounds.width;
   game.height = bounds.height;
+  game.aim.x = previousWidth ? game.aim.x * game.width / previousWidth : game.width * 0.5;
+  game.aim.y = previousHeight ? game.aim.y * game.height / previousHeight : game.height * 0.5;
   canvas.width = Math.round(bounds.width * ratio);
   canvas.height = Math.round(bounds.height * ratio);
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -102,6 +109,7 @@ function startMission() {
   for (const satellite of game.satellites) satellite.health = satellite.maxHealth;
   overlay.hidden = true;
   updateHud();
+  canvas.focus();
 }
 
 function endMission() {
@@ -160,11 +168,15 @@ function spawnAsteroid() {
   });
 }
 
-function fireInterceptor(event) {
-  if (!game.active) return;
+function updateAimFromPointer(event) {
   const bounds = canvas.getBoundingClientRect();
-  const targetX = event.clientX - bounds.left;
-  const targetY = event.clientY - bounds.top;
+  game.aim.x = event.clientX - bounds.left;
+  game.aim.y = event.clientY - bounds.top;
+  game.aim.visible = true;
+}
+
+function fireInterceptorAt(targetX, targetY) {
+  if (!game.active) return;
   const launchers = game.satellites.filter((satellite) => satellite.health > 0);
   if (launchers.length === 0) return;
   const launcher = launchers.reduce((nearest, satellite) => (
@@ -184,7 +196,43 @@ function fireInterceptor(event) {
   });
 }
 
+function handlePointerDown(event) {
+  canvas.focus();
+  updateAimFromPointer(event);
+  fireInterceptorAt(game.aim.x, game.aim.y);
+}
+
+function handleKeyDown(event) {
+  if (!game.active) return;
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
+    event.preventDefault();
+    game.keys.add(event.key);
+    return;
+  }
+  if (event.code === "Space") {
+    event.preventDefault();
+    if (!event.repeat) fireInterceptorAt(game.aim.x, game.aim.y);
+  }
+}
+
+function handleKeyUp(event) {
+  game.keys.delete(event.key);
+}
+
+function clearKeys() {
+  game.keys.clear();
+}
+
 function update(delta) {
+  const horizontal = Number(game.keys.has("ArrowRight")) - Number(game.keys.has("ArrowLeft"));
+  const vertical = Number(game.keys.has("ArrowDown")) - Number(game.keys.has("ArrowUp"));
+  if (horizontal !== 0 || vertical !== 0) {
+    const distance = aimSpeed * delta / Math.hypot(horizontal, vertical);
+    game.aim.x = Math.max(0, Math.min(game.width, game.aim.x + horizontal * distance));
+    game.aim.y = Math.max(0, Math.min(game.height, game.aim.y + vertical * distance));
+    game.aim.visible = true;
+  }
+
   game.spawnTimer += delta;
   const spawnInterval = Math.max(0.48, 1.35 - game.score * 0.0015);
   if (game.spawnTimer >= spawnInterval) {
@@ -476,6 +524,28 @@ function draw(timestamp = 0) {
   }
 
   for (const satellite of game.satellites) drawSatellite(satellite);
+  drawAimReticle();
+}
+
+function drawAimReticle() {
+  if (!game.active || !game.aim.visible) return;
+  context.save();
+  context.strokeStyle = "rgba(184, 255, 244, 0.9)";
+  context.lineWidth = 1;
+  context.shadowColor = "#66e2d1";
+  context.shadowBlur = 8;
+  context.beginPath();
+  context.arc(game.aim.x, game.aim.y, 9, 0, Math.PI * 2);
+  context.moveTo(game.aim.x - 14, game.aim.y);
+  context.lineTo(game.aim.x - 5, game.aim.y);
+  context.moveTo(game.aim.x + 5, game.aim.y);
+  context.lineTo(game.aim.x + 14, game.aim.y);
+  context.moveTo(game.aim.x, game.aim.y - 14);
+  context.lineTo(game.aim.x, game.aim.y - 5);
+  context.moveTo(game.aim.x, game.aim.y + 5);
+  context.lineTo(game.aim.x, game.aim.y + 14);
+  context.stroke();
+  context.restore();
 }
 
 function drawAsteroid(asteroid) {
@@ -539,7 +609,15 @@ function tick(timestamp) {
 }
 
 startButton.addEventListener("click", startMission);
-canvas.addEventListener("pointerdown", fireInterceptor);
+canvas.addEventListener("pointermove", updateAimFromPointer);
+canvas.addEventListener("pointerdown", handlePointerDown);
+canvas.addEventListener("keydown", handleKeyDown);
+canvas.addEventListener("keyup", handleKeyUp);
+canvas.addEventListener("focus", () => {
+  game.aim.visible = true;
+});
+canvas.addEventListener("blur", clearKeys);
+window.addEventListener("blur", clearKeys);
 const canvasResizeObserver = new ResizeObserver(resizeCanvas);
 canvasResizeObserver.observe(canvas);
 resizeCanvas();
