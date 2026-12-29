@@ -300,6 +300,47 @@ h1 {
   line-height: 1.5;
 }
 
+.control-steps {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding-left: 23px;
+  color: var(--cyan);
+  font-family: "DM Mono", Consolas, monospace;
+  font-size: 9px;
+  list-style: decimal-leading-zero;
+}
+
+.control-steps li {
+  padding-left: 2px;
+}
+
+.control-steps p {
+  margin: 0;
+  color: #e0e9f4;
+  font-family: "Manrope", "Segoe UI", sans-serif;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.control-steps strong {
+  margin-right: 4px;
+  color: var(--cyan);
+  font-family: "DM Mono", Consolas, monospace;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+
+.control-steps kbd {
+  padding: 1px 4px;
+  border: 1px solid rgba(102, 226, 209, 0.3);
+  border-radius: 3px;
+  color: var(--cyan);
+  background: rgba(102, 226, 209, 0.08);
+  font: inherit;
+  white-space: nowrap;
+}
+
 .start-button {
   min-height: 43px;
   padding: 0 18px;
