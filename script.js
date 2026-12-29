@@ -150,15 +150,17 @@ function startMission() {
   canvas.focus();
 }
 
-function endMission() {
+function endMission(destroyedSatellite) {
   game.active = false;
   game.shield.active = false;
   game.shield.remaining = 0;
   game.shieldImpacts = [];
+  game.interceptors = [];
+  game.keys.clear();
   updateShieldHud();
   overlay.hidden = false;
-  overlayEyebrow.textContent = "MISSION COMPLETE";
-  overlayTitle.textContent = "Network offline.";
+  overlayEyebrow.textContent = "MISSION FAILED";
+  overlayTitle.textContent = destroyedSatellite ? `${destroyedSatellite.name} lost.` : "Network offline.";
   overlayMessage.textContent = `You cleared ${game.score} pieces of debris. Ready to defend the network again?`;
   startButton.innerHTML = 'Restart Game <span aria-hidden="true">→</span>';
 }
@@ -322,6 +324,7 @@ function update(delta) {
   }
 
   game.asteroids = game.asteroids.filter((asteroid) => {
+    if (!game.active) return false;
     const previousX = asteroid.x;
     const previousY = asteroid.y;
     asteroid.x += asteroid.vx * delta;
@@ -388,7 +391,7 @@ function update(delta) {
     if (satelliteImpact) {
       target.health -= 1;
       updateHud();
-      if (game.satellites.every((satellite) => satellite.health <= 0)) endMission();
+      if (target.health <= 0) endMission(target);
       return false;
     }
     const margin = asteroid.radius * 4 + 8;
