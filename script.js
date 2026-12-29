@@ -114,7 +114,8 @@ function updateShieldHud() {
   } else if (game.shield.cooldownRemaining > 0) {
     label = `SHIELD RECHARGING · ${Math.ceil(game.shield.cooldownRemaining)}s`;
   }
-  shieldButton.disabled = !game.active || game.shield.active || game.shield.cooldownRemaining > 0;
+  const disabled = !game.active || game.shield.active || game.shield.cooldownRemaining > 0;
+  if (shieldButton.disabled !== disabled) shieldButton.disabled = disabled;
   if (shieldButton.textContent !== label) shieldButton.textContent = label;
 }
 
@@ -292,12 +293,19 @@ function update(delta) {
     asteroid.y += asteroid.vy * delta;
     asteroid.rotation += asteroid.spin * delta;
 
+    if (game.shield.active) {
+      const protectedSatellite = game.satellites.find((satellite) => (
+        satellite.health > 0
+        && Math.hypot(asteroid.x - satellite.x, asteroid.y - satellite.y) < asteroid.radius + shieldRadius
+      ));
+      if (protectedSatellite) {
+        game.shieldImpacts.push({ x: asteroid.x, y: asteroid.y, age: 0, duration: 0.45 });
+        return false;
+      }
+    }
+
     const target = game.satellites.find((satellite) => satellite.id === asteroid.targetId);
     const distanceToTarget = target ? Math.hypot(asteroid.x - target.x, asteroid.y - target.y) : Infinity;
-    if (target && target.health > 0 && game.shield.active && distanceToTarget < asteroid.radius + shieldRadius) {
-      game.shieldImpacts.push({ x: asteroid.x, y: asteroid.y, age: 0, duration: 0.45 });
-      return false;
-    }
     if (target && target.health > 0 && distanceToTarget < asteroid.radius + 18) {
       target.health -= 1;
       updateHud();
