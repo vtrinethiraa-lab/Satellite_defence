@@ -456,10 +456,10 @@ function update(delta) {
         }
         return true;
       });
-      updateTimerHud(spawnInterval);
     }
     return true;
   });
+  updateTimerHud(spawnInterval);
 }
 
 function drawSatellite(satellite) {
