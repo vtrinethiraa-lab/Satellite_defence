@@ -80,6 +80,8 @@ function resizeCanvas() {
     y: Math.random() * game.height,
     radius: Math.random() * 1.2 + 0.3,
     alpha: Math.random() * 0.55 + 0.2,
+    phase: Math.random() * Math.PI * 2,
+    twinkleSpeed: 0.7 + Math.random() * 1.3,
     color: Math.random() < 0.25 ? "#b8b8ff" : "#d7e8ff",
   }));
   draw();
@@ -100,7 +102,6 @@ function startMission() {
   for (const satellite of game.satellites) satellite.health = satellite.maxHealth;
   overlay.hidden = true;
   updateHud();
-  requestAnimationFrame(tick);
 }
 
 function endMission() {
@@ -356,7 +357,7 @@ function drawPlanet(x, y, radius, colors, hasRings) {
   context.restore();
 }
 
-function drawSpaceBackground() {
+function drawSpaceBackground(timestamp) {
   const background = context.createLinearGradient(0, 0, game.width, game.height);
   background.addColorStop(0, "#050611");
   background.addColorStop(0.48, "#11102d");
@@ -394,10 +395,17 @@ function drawSpaceBackground() {
   context.fillRect(0, 0, game.width, game.height);
 
   for (const star of game.stars) {
-    context.globalAlpha = star.alpha;
+    const twinkle = 0.78 + Math.sin(timestamp * 0.001 * star.twinkleSpeed + star.phase) * 0.22;
+    context.globalAlpha = star.alpha * twinkle;
     context.fillStyle = star.color;
     context.beginPath();
-    context.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+    context.arc(
+      star.x + Math.sin(timestamp * 0.00012 + star.phase) * 1.5,
+      star.y + Math.cos(timestamp * 0.0001 + star.phase) * 1.5,
+      star.radius,
+      0,
+      Math.PI * 2,
+    );
     context.fill();
   }
   context.globalAlpha = 1;
@@ -419,9 +427,9 @@ function drawSpaceBackground() {
   );
 }
 
-function draw() {
+function draw(timestamp = 0) {
   context.clearRect(0, 0, game.width, game.height);
-  drawSpaceBackground();
+  drawSpaceBackground(timestamp);
 
   context.strokeStyle = "rgba(148, 139, 220, 0.12)";
   context.setLineDash([4, 8]);
@@ -523,12 +531,11 @@ function drawAsteroid(asteroid) {
 }
 
 function tick(timestamp) {
-  if (!game.active) return;
   const delta = Math.min((timestamp - (game.lastFrame || timestamp)) / 1000, 0.05);
   game.lastFrame = timestamp;
-  update(delta);
-  draw();
-  if (game.active) requestAnimationFrame(tick);
+  if (game.active) update(delta);
+  draw(timestamp);
+  requestAnimationFrame(tick);
 }
 
 startButton.addEventListener("click", startMission);
@@ -537,3 +544,4 @@ const canvasResizeObserver = new ResizeObserver(resizeCanvas);
 canvasResizeObserver.observe(canvas);
 resizeCanvas();
 updateHud();
+requestAnimationFrame(tick);
