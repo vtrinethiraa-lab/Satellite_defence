@@ -66,7 +66,7 @@ function endMission() {
   overlayEyebrow.textContent = "MISSION COMPLETE";
   overlayTitle.textContent = "Satellite lost.";
   overlayMessage.textContent = `You cleared ${game.score} pieces of debris. Ready to try again?`;
-  startButton.innerHTML = 'Restart mission <span aria-hidden="true">→</span>';
+  startButton.innerHTML = 'Restart Game <span aria-hidden="true">→</span>';
 }
 
 function spawnAsteroid() {

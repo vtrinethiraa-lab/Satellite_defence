@@ -178,46 +178,133 @@ h1 {
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 20px;
-  background: rgba(5, 14, 25, 0.65);
-  text-align: center;
+  overflow: hidden;
+  padding: clamp(24px, 5vw, 64px);
+  background:
+    linear-gradient(105deg, rgba(5, 14, 25, 0.97) 0%, rgba(5, 14, 25, 0.82) 57%, rgba(5, 14, 25, 0.43) 100%),
+    radial-gradient(ellipse at 83% 42%, rgba(56, 91, 140, 0.34), transparent 46%);
+  text-align: left;
 }
 
 .game-overlay[hidden] {
   display: none;
 }
 
-.overlay-card {
-  max-width: 390px;
+.game-overlay::before {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 8% 16%, #d9f4ff 99%, transparent),
+    radial-gradient(1px 1px at 27% 70%, #d9f4ff 99%, transparent),
+    radial-gradient(1.5px 1.5px at 46% 23%, #d9f4ff 99%, transparent),
+    radial-gradient(1px 1px at 64% 83%, #d9f4ff 99%, transparent),
+    radial-gradient(1px 1px at 90% 15%, #d9f4ff 99%, transparent),
+    radial-gradient(1px 1px at 73% 34%, #d9f4ff 99%, transparent);
+  background-size: 230px 190px, 270px 230px, 310px 240px, 220px 210px, 350px 280px, 290px 250px;
+  content: "";
+  opacity: 0.55;
+  pointer-events: none;
 }
 
-.overlay-icon {
-  display: inline-grid;
-  width: 42px;
-  height: 42px;
-  place-items: center;
-  margin-bottom: 16px;
-  border: 1px solid rgba(102, 226, 209, 0.28);
+.planet {
+  position: absolute;
+  top: 12%;
+  right: 12%;
+  width: clamp(100px, 15vw, 176px);
+  aspect-ratio: 1;
   border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #b7d8e8 0, #668da9 27%, #354d78 63%, #20294e 100%);
+  box-shadow: 0 0 54px rgba(84, 147, 195, 0.35), inset -17px -12px 28px rgba(5, 11, 31, 0.55);
+  opacity: 0.82;
+  pointer-events: none;
+}
+
+.planet::after {
+  position: absolute;
+  top: 36%;
+  left: -25%;
+  width: 150%;
+  height: 30%;
+  border: 1px solid rgba(187, 223, 242, 0.58);
+  border-radius: 50%;
+  content: "";
+  transform: rotate(-24deg);
+}
+
+.title-screen {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: min(100%, 850px);
+  grid-template-columns: minmax(0, 1.2fr) minmax(210px, 0.8fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 70px);
+  margin: auto;
+}
+
+.title-copy .eyebrow {
+  margin-bottom: 14px;
+}
+
+.title-name {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 14px;
+  font-size: clamp(40px, 6.5vw, 76px);
+  font-weight: 800;
+  letter-spacing: -0.075em;
+  line-height: 0.93;
+}
+
+.title-name strong {
   color: var(--cyan);
-  background: rgba(102, 226, 209, 0.08);
-  font-size: 20px;
 }
 
-.overlay-card .eyebrow {
-  margin-bottom: 8px;
-}
-
-.overlay-card h2 {
-  margin-bottom: 8px;
-  font-size: clamp(21px, 3vw, 28px);
-  letter-spacing: -0.04em;
-}
-
-.overlay-card p:not(.eyebrow) {
-  margin-bottom: 19px;
+.title-message {
+  max-width: 350px;
+  margin-bottom: 22px;
   color: #a4b3c8;
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.mission-brief {
+  padding: 18px 19px 16px;
+  border: 1px solid rgba(164, 192, 220, 0.2);
+  border-radius: 9px;
+  background: rgba(9, 21, 37, 0.75);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.15);
+  backdrop-filter: blur(8px);
+}
+
+.brief-heading,
+.brief-label {
+  font-family: "DM Mono", Consolas, monospace;
+  letter-spacing: 0.1em;
+}
+
+.brief-heading {
+  margin-bottom: 14px;
+  color: var(--cyan);
+  font-size: 9px;
+}
+
+.brief-item + .brief-item {
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(164, 192, 220, 0.12);
+}
+
+.brief-label {
+  color: #91a6bf;
+  font-size: 8px;
+}
+
+.brief-item p {
+  margin: 5px 0 0;
+  color: #e0e9f4;
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 .start-button {
@@ -299,8 +386,48 @@ h1 {
   }
 
   .game-frame {
-    min-height: 330px;
-    aspect-ratio: 4 / 5;
+    height: 460px;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+
+  .game-overlay {
+    padding: 28px 22px;
+  }
+
+  .title-screen {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+
+  .title-name {
+    font-size: clamp(42px, 12vw, 62px);
+  }
+
+  .title-message {
+    max-width: 280px;
+    margin-bottom: 16px;
+    font-size: 12px;
+  }
+
+  .mission-brief {
+    padding: 14px 16px 13px;
+  }
+
+  .brief-heading {
+    margin-bottom: 10px;
+  }
+
+  .brief-item + .brief-item {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+
+  .planet {
+    top: 5%;
+    right: 7%;
+    width: 88px;
+    opacity: 0.55;
   }
 
   .game-footer {

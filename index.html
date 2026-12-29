@@ -42,12 +42,29 @@
             Your browser does not support the canvas game.
           </canvas>
           <div class="game-overlay" id="game-overlay">
-            <div class="overlay-card">
-              <span class="overlay-icon" aria-hidden="true">✦</span>
-              <p class="eyebrow" id="overlay-eyebrow">INCOMING DEBRIS DETECTED</p>
-              <h2 id="overlay-title">Ready for launch?</h2>
-              <p id="overlay-message">Defend the satellite for as long as you can.</p>
-              <button id="start-button" class="start-button" type="button">Start mission <span aria-hidden="true">→</span></button>
+            <span class="planet" aria-hidden="true"></span>
+            <div class="title-screen">
+              <div class="title-copy">
+                <p class="eyebrow" id="overlay-eyebrow">ORBITAL DEFENCE / MISSION 01</p>
+                <h2 id="overlay-title" class="title-name"><span>SATELLITE</span><strong>DEFENCE</strong></h2>
+                <p class="title-message" id="overlay-message">The last line between Earth and the debris field is you.</p>
+                <button id="start-button" class="start-button" type="button">Start Game <span aria-hidden="true">→</span></button>
+              </div>
+              <aside class="mission-brief" aria-label="Mission instructions and information">
+                <p class="brief-heading">MISSION BRIEF</p>
+                <div class="brief-item">
+                  <span class="brief-label">OBJECTIVE</span>
+                  <p>Protect your satellite from incoming asteroids.</p>
+                </div>
+                <div class="brief-item">
+                  <span class="brief-label">CONTROLS</span>
+                  <p>Click or tap near debris to launch an interceptor.</p>
+                </div>
+                <div class="brief-item">
+                  <span class="brief-label">MISSION DATA</span>
+                  <p>3 shields · 100 points per asteroid destroyed</p>
+                </div>
+              </aside>
             </div>
           </div>
         </div>
