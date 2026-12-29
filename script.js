@@ -266,6 +266,11 @@ function clearKeys() {
 }
 
 function update(delta) {
+  game.shield.remaining = Math.max(0, game.shield.remaining - delta);
+  game.shield.cooldownRemaining = Math.max(0, game.shield.cooldownRemaining - delta);
+  game.shield.active = game.shield.remaining > 0;
+  updateShieldHud();
+
   const horizontal = Number(game.keys.has("ArrowRight")) - Number(game.keys.has("ArrowLeft"));
   const vertical = Number(game.keys.has("ArrowDown")) - Number(game.keys.has("ArrowUp"));
   if (horizontal !== 0 || vertical !== 0) {
@@ -288,7 +293,12 @@ function update(delta) {
     asteroid.rotation += asteroid.spin * delta;
 
     const target = game.satellites.find((satellite) => satellite.id === asteroid.targetId);
-    if (target && target.health > 0 && Math.hypot(asteroid.x - target.x, asteroid.y - target.y) < asteroid.radius + 18) {
+    const distanceToTarget = target ? Math.hypot(asteroid.x - target.x, asteroid.y - target.y) : Infinity;
+    if (target && target.health > 0 && game.shield.active && distanceToTarget < asteroid.radius + shieldRadius) {
+      game.shieldImpacts.push({ x: asteroid.x, y: asteroid.y, age: 0, duration: 0.45 });
+      return false;
+    }
+    if (target && target.health > 0 && distanceToTarget < asteroid.radius + 18) {
       target.health -= 1;
       updateHud();
       if (game.satellites.every((satellite) => satellite.health <= 0)) endMission();
@@ -299,6 +309,11 @@ function update(delta) {
       && asteroid.y < game.height + margin
       && asteroid.x > -margin
       && asteroid.x < game.width + margin;
+  });
+
+  game.shieldImpacts = game.shieldImpacts.filter((impact) => {
+    impact.age += delta;
+    return impact.age < impact.duration;
   });
 
   game.interceptors = game.interceptors.filter((interceptor) => {
@@ -566,7 +581,46 @@ function draw(timestamp = 0) {
   }
 
   for (const satellite of game.satellites) drawSatellite(satellite);
+  drawShieldEffects(timestamp);
   drawAimReticle();
+}
+
+function drawShieldEffects(timestamp) {
+  if (game.shield.active) {
+    const pulse = 0.75 + Math.sin(timestamp * 0.008) * 0.1;
+    for (const satellite of game.satellites) {
+      if (satellite.health <= 0) continue;
+      context.save();
+      context.globalAlpha = pulse;
+      context.fillStyle = "rgba(102, 226, 209, 0.08)";
+      context.strokeStyle = "rgba(157, 255, 239, 0.8)";
+      context.lineWidth = 1.5;
+      context.shadowColor = "#66e2d1";
+      context.shadowBlur = 14;
+      context.beginPath();
+      context.arc(satellite.x, satellite.y, shieldRadius, 0, Math.PI * 2);
+      context.fill();
+      context.setLineDash([6, 5]);
+      context.lineDashOffset = -timestamp * 0.025;
+      context.stroke();
+      context.setLineDash([]);
+      context.restore();
+    }
+  }
+
+  for (const impact of game.shieldImpacts) {
+    const progress = impact.age / impact.duration;
+    context.save();
+    context.globalAlpha = 1 - progress;
+    context.strokeStyle = "#b8fff4";
+    context.lineWidth = 2;
+    context.shadowColor = "#66e2d1";
+    context.shadowBlur = 12;
+    context.beginPath();
+    context.arc(impact.x, impact.y, 4 + progress * 22, 0, Math.PI * 2);
+    context.stroke();
+    context.restore();
+  }
 }
 
 function drawAimReticle() {
@@ -651,10 +705,11 @@ function tick(timestamp) {
 }
 
 startButton.addEventListener("click", startMission);
+shieldButton.addEventListener("click", activateShield);
 canvas.addEventListener("pointermove", updateAimFromPointer);
 canvas.addEventListener("pointerdown", handlePointerDown);
-canvas.addEventListener("keydown", handleKeyDown);
-canvas.addEventListener("keyup", handleKeyUp);
+window.addEventListener("keydown", handleKeyDown);
+window.addEventListener("keyup", handleKeyUp);
 canvas.addEventListener("focus", () => {
   game.aim.visible = true;
 });
@@ -664,4 +719,5 @@ const canvasResizeObserver = new ResizeObserver(resizeCanvas);
 canvasResizeObserver.observe(canvas);
 resizeCanvas();
 updateHud();
+updateShieldHud();
 requestAnimationFrame(tick);
