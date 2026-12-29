@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#07111f">
+    <title>Satellite Defence</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="Satellite Defence home">
+          <span class="brand-mark" aria-hidden="true">✦</span>
+          <span>SATELLITE <strong>DEFENCE</strong></span>
+        </a>
+        <p class="mission-label"><span class="status-dot"></span> ORBITAL DEFENCE SYSTEM</p>
+      </header>
+
+      <section class="game-panel" aria-labelledby="game-title">
+        <div class="game-heading">
+          <div>
+            <p class="eyebrow">MISSION CONTROL / EARTH ORBIT</p>
+            <h1 id="game-title">Protect the satellite.</h1>
+            <p class="instructions">Click or tap to launch an interceptor and destroy incoming debris.</p>
+          </div>
+          <div class="stats" aria-label="Mission statistics">
+            <div class="stat">
+              <span class="stat-label">SCORE</span>
+              <strong id="score">0000</strong>
+            </div>
+            <div class="stat">
+              <span class="stat-label">SHIELDS</span>
+              <strong id="shields">03</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="game-frame">
+          <canvas id="game-canvas" aria-label="Satellite defence game area">
+            Your browser does not support the canvas game.
+          </canvas>
+          <div class="game-overlay" id="game-overlay">
+            <div class="overlay-card">
+              <span class="overlay-icon" aria-hidden="true">✦</span>
+              <p class="eyebrow" id="overlay-eyebrow">INCOMING DEBRIS DETECTED</p>
+              <h2 id="overlay-title">Ready for launch?</h2>
+              <p id="overlay-message">Defend the satellite for as long as you can.</p>
+              <button id="start-button" class="start-button" type="button">Start mission <span aria-hidden="true">→</span></button>
+            </div>
+          </div>
+        </div>
+
+        <footer class="game-footer">
+          <span><span class="key-hint">CLICK</span> TO FIRE INTERCEPTOR</span>
+          <span class="footer-note">KEEP THE ORBIT CLEAR</span>
+        </footer>
+      </section>
+      <p class="page-caption">A small orbital defence simulation</p>
+    </main>
+  </body>
+</html>
