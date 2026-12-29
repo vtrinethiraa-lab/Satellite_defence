@@ -13,7 +13,6 @@ const overlayMessage = document.querySelector("#overlay-message");
 const game = {
   active: false,
   score: 0,
-  shields: 3,
   lastFrame: 0,
   spawnTimer: 0,
   width: 0,
@@ -21,7 +20,11 @@ const game = {
   asteroids: [],
   interceptors: [],
   stars: [],
-  satellite: { x: 0, y: 0 },
+  satellites: [
+    { id: "aegis", name: "AEGIS", kind: "hub", x: 0, y: 0, health: 3, maxHealth: 3 },
+    { id: "relay", name: "RELAY", kind: "relay", x: 0, y: 0, health: 3, maxHealth: 3 },
+    { id: "scout", name: "SCOUT", kind: "scout", x: 0, y: 0, health: 3, maxHealth: 3 },
+  ],
 };
 
 function resizeCanvas() {
@@ -32,7 +35,12 @@ function resizeCanvas() {
   canvas.width = Math.round(bounds.width * ratio);
   canvas.height = Math.round(bounds.height * ratio);
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
-  game.satellite = { x: game.width / 2, y: game.height * 0.78 };
+  game.satellites[0].x = game.width * 0.5;
+  game.satellites[0].y = game.height * 0.76;
+  game.satellites[1].x = game.width * 0.2;
+  game.satellites[1].y = game.height * 0.58;
+  game.satellites[2].x = game.width * 0.8;
+  game.satellites[2].y = game.height * 0.58;
   game.stars = Array.from({ length: Math.max(35, Math.floor(game.width / 9)) }, () => ({
     x: Math.random() * game.width,
     y: Math.random() * game.height,
@@ -45,17 +53,17 @@ function resizeCanvas() {
 
 function updateHud() {
   scoreDisplay.textContent = String(game.score).padStart(4, "0");
-  shieldsDisplay.textContent = String(game.shields).padStart(2, "0");
+  shieldsDisplay.textContent = String(game.satellites.filter((satellite) => satellite.health > 0).length).padStart(2, "0");
 }
 
 function startMission() {
   game.active = true;
   game.score = 0;
-  game.shields = 3;
   game.lastFrame = 0;
   game.spawnTimer = 0;
   game.asteroids = [];
   game.interceptors = [];
+  for (const satellite of game.satellites) satellite.health = satellite.maxHealth;
   overlay.hidden = true;
   updateHud();
   requestAnimationFrame(tick);
@@ -65,17 +73,23 @@ function endMission() {
   game.active = false;
   overlay.hidden = false;
   overlayEyebrow.textContent = "MISSION COMPLETE";
-  overlayTitle.textContent = "Satellite lost.";
-  overlayMessage.textContent = `You cleared ${game.score} pieces of debris. Ready to try again?`;
+  overlayTitle.textContent = "Network offline.";
+  overlayMessage.textContent = `You cleared ${game.score} pieces of debris. Ready to defend the network again?`;
   startButton.innerHTML = 'Restart Game <span aria-hidden="true">→</span>';
 }
 
 function spawnAsteroid() {
+  const availableSatellites = game.satellites.filter((satellite) => satellite.health > 0);
+  if (availableSatellites.length === 0) {
+    endMission();
+    return;
+  }
+  const target = availableSatellites[Math.floor(Math.random() * availableSatellites.length)];
   const margin = 24;
   const startX = margin + Math.random() * Math.max(1, game.width - margin * 2);
   const startY = -18;
-  const targetX = game.satellite.x + (Math.random() - 0.5) * game.width * 0.65;
-  const targetY = game.satellite.y;
+  const targetX = target.x;
+  const targetY = target.y;
   const angle = Math.atan2(targetY - startY, targetX - startX);
   const speed = 38 + Math.random() * 23 + Math.min(game.score, 500) * 0.025;
   game.asteroids.push({
@@ -87,6 +101,7 @@ function spawnAsteroid() {
     rotation: Math.random() * Math.PI,
     spin: (Math.random() - 0.5) * 2,
     sides: 6 + Math.floor(Math.random() * 3),
+    targetId: target.id,
   });
 }
 
@@ -95,9 +110,17 @@ function fireInterceptor(event) {
   const bounds = canvas.getBoundingClientRect();
   const targetX = event.clientX - bounds.left;
   const targetY = event.clientY - bounds.top;
+  const launchers = game.satellites.filter((satellite) => satellite.health > 0);
+  if (launchers.length === 0) return;
+  const launcher = launchers.reduce((nearest, satellite) => (
+    Math.hypot(satellite.x - targetX, satellite.y - targetY)
+      < Math.hypot(nearest.x - targetX, nearest.y - targetY)
+      ? satellite
+      : nearest
+  ));
   game.interceptors.push({
-    x: game.satellite.x,
-    y: game.satellite.y,
+    x: launcher.x,
+    y: launcher.y,
     targetX,
     targetY,
     progress: 0,
@@ -119,10 +142,11 @@ function update(delta) {
     asteroid.y += asteroid.vy * delta;
     asteroid.rotation += asteroid.spin * delta;
 
-    if (Math.hypot(asteroid.x - game.satellite.x, asteroid.y - game.satellite.y) < asteroid.radius + 18) {
-      game.shields -= 1;
+    const target = game.satellites.find((satellite) => satellite.id === asteroid.targetId);
+    if (target && target.health > 0 && Math.hypot(asteroid.x - target.x, asteroid.y - target.y) < asteroid.radius + 18) {
+      target.health -= 1;
       updateHud();
-      if (game.shields <= 0) endMission();
+      if (game.satellites.every((satellite) => satellite.health <= 0)) endMission();
       return false;
     }
     return asteroid.y < game.height + 20 && asteroid.x > -30 && asteroid.x < game.width + 30;
@@ -149,27 +173,89 @@ function update(delta) {
   });
 }
 
-function drawSatellite() {
-  const { x, y } = game.satellite;
+function drawSatellite(satellite) {
+  const { x, y, health, maxHealth, kind } = satellite;
+  const active = health > 0;
+  const color = kind === "scout" ? "#b59cff" : kind === "relay" ? "#71c9ff" : "#66e2d1";
   context.save();
   context.translate(x, y);
-  context.strokeStyle = "#66e2d1";
-  context.fillStyle = "#b8fff4";
+  context.globalAlpha = active ? 1 : 0.3;
+  context.strokeStyle = color;
+  context.fillStyle = color;
   context.lineWidth = 2;
-  context.shadowColor = "#66e2d1";
-  context.shadowBlur = 14;
-  context.beginPath();
-  context.moveTo(-9, -8);
-  context.lineTo(0, 0);
-  context.lineTo(9, -8);
-  context.moveTo(0, 0);
-  context.lineTo(0, 10);
-  context.stroke();
-  context.fillRect(-23, -7, 10, 14);
-  context.fillRect(13, -7, 10, 14);
-  context.strokeStyle = "rgba(102, 226, 209, 0.55)";
-  context.strokeRect(-23, -7, 10, 14);
-  context.strokeRect(13, -7, 10, 14);
+  context.shadowColor = color;
+  context.shadowBlur = active ? 17 : 0;
+
+  if (kind === "hub") {
+    context.fillRect(-25, -8, 15, 16);
+    context.fillRect(10, -8, 15, 16);
+    context.strokeRect(-25, -8, 15, 16);
+    context.strokeRect(10, -8, 15, 16);
+    context.beginPath();
+    context.moveTo(0, -12);
+    context.lineTo(10, 0);
+    context.lineTo(0, 12);
+    context.lineTo(-10, 0);
+    context.closePath();
+    context.fill();
+    context.stroke();
+    context.beginPath();
+    context.moveTo(-18, -5);
+    context.lineTo(-18, 5);
+    context.moveTo(18, -5);
+    context.lineTo(18, 5);
+    context.stroke();
+  } else if (kind === "relay") {
+    context.beginPath();
+    context.arc(0, 0, 9, 0, Math.PI * 2);
+    context.stroke();
+    context.beginPath();
+    context.moveTo(-7, 5);
+    context.lineTo(0, -10);
+    context.lineTo(7, 5);
+    context.closePath();
+    context.fill();
+    context.fillRect(-23, -3, 9, 6);
+    context.fillRect(14, -3, 9, 6);
+    context.beginPath();
+    context.moveTo(0, -10);
+    context.lineTo(0, -17);
+    context.arc(0, -17, 3, Math.PI, 0);
+    context.stroke();
+  } else {
+    context.beginPath();
+    context.moveTo(0, -14);
+    context.lineTo(11, 10);
+    context.lineTo(0, 5);
+    context.lineTo(-11, 10);
+    context.closePath();
+    context.fill();
+    context.stroke();
+    context.beginPath();
+    context.moveTo(-18, 7);
+    context.lineTo(-9, 2);
+    context.moveTo(18, 7);
+    context.lineTo(9, 2);
+    context.moveTo(0, 5);
+    context.lineTo(0, 15);
+    context.stroke();
+  }
+  context.restore();
+
+  context.save();
+  context.textAlign = "center";
+  context.font = '9px "DM Mono", Consolas, monospace';
+  context.fillStyle = active ? "#e4edff" : "#7c879d";
+  context.fillText(satellite.name, x, y - 25);
+  const pipWidth = 6;
+  const pipGap = 4;
+  const pipStart = x - (maxHealth * pipWidth + (maxHealth - 1) * pipGap) / 2;
+  for (let index = 0; index < maxHealth; index += 1) {
+    context.fillStyle = index < health ? color : "rgba(160, 174, 199, 0.25)";
+    context.shadowColor = index < health ? color : "transparent";
+    context.shadowBlur = index < health ? 7 : 0;
+    context.fillRect(pipStart + index * (pipWidth + pipGap), y + 18, pipWidth, 3);
+  }
   context.restore();
 }
 
@@ -276,12 +362,27 @@ function draw() {
   context.clearRect(0, 0, game.width, game.height);
   drawSpaceBackground();
 
-  context.strokeStyle = "rgba(102, 226, 209, 0.09)";
+  context.strokeStyle = "rgba(148, 139, 220, 0.12)";
   context.setLineDash([4, 8]);
   context.beginPath();
-  context.ellipse(game.satellite.x, game.satellite.y, game.width * 0.42, game.height * 0.21, 0, Math.PI, Math.PI * 2);
+  context.ellipse(game.width * 0.5, game.height * 0.65, game.width * 0.47, game.height * 0.34, 0, Math.PI, Math.PI * 2);
   context.stroke();
   context.setLineDash([]);
+
+  const hub = game.satellites.find((satellite) => satellite.kind === "hub");
+  if (hub) {
+    context.strokeStyle = "rgba(102, 226, 209, 0.28)";
+    context.lineWidth = 1;
+    context.setLineDash([3, 7]);
+    for (const satellite of game.satellites) {
+      if (satellite === hub) continue;
+      context.beginPath();
+      context.moveTo(hub.x, hub.y);
+      context.lineTo(satellite.x, satellite.y);
+      context.stroke();
+    }
+    context.setLineDash([]);
+  }
 
   for (const asteroid of game.asteroids) {
     context.save();
@@ -325,7 +426,7 @@ function draw() {
     context.shadowBlur = 0;
   }
 
-  drawSatellite();
+  for (const satellite of game.satellites) drawSatellite(satellite);
 }
 
 function tick(timestamp) {
