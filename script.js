@@ -63,9 +63,9 @@ const game = {
   shield: { active: false, remaining: 0, cooldownRemaining: 0 },
   shieldImpacts: [],
   satellites: [
-    { id: "aegis", name: "AEGIS", kind: "hub", x: 0, y: 0, health: 3, maxHealth: 3 },
-    { id: "relay", name: "RELAY", kind: "relay", x: 0, y: 0, health: 3, maxHealth: 3 },
-    { id: "scout", name: "SCOUT", kind: "scout", x: 0, y: 0, health: 3, maxHealth: 3 },
+    { id: "aegis", name: "AEGIS", kind: "hub", x: 0, y: 0, collisionRadius: 26, health: 3, maxHealth: 3 },
+    { id: "relay", name: "RELAY", kind: "relay", x: 0, y: 0, collisionRadius: 24, health: 3, maxHealth: 3 },
+    { id: "scout", name: "SCOUT", kind: "scout", x: 0, y: 0, collisionRadius: 20, health: 3, maxHealth: 3 },
   ],
 };
 
@@ -266,6 +266,31 @@ function clearKeys() {
   game.keys.clear();
 }
 
+function findSweptCircleImpact(startX, startY, endX, endY, centerX, centerY, radius) {
+  const segmentX = endX - startX;
+  const segmentY = endY - startY;
+  const segmentLengthSquared = segmentX * segmentX + segmentY * segmentY;
+  const projection = segmentLengthSquared === 0
+    ? 0
+    : Math.max(0, Math.min(1, ((centerX - startX) * segmentX + (centerY - startY) * segmentY) / segmentLengthSquared));
+  const closestX = startX + segmentX * projection;
+  const closestY = startY + segmentY * projection;
+  const offsetX = centerX - closestX;
+  const offsetY = centerY - closestY;
+  const distanceSquared = offsetX * offsetX + offsetY * offsetY;
+  const radiusSquared = radius * radius;
+  if (distanceSquared >= radiusSquared) return null;
+
+  const segmentLength = Math.sqrt(segmentLengthSquared);
+  const entryProgress = segmentLength === 0
+    ? 0
+    : Math.max(0, projection - Math.sqrt(radiusSquared - distanceSquared) / segmentLength);
+  return {
+    x: startX + segmentX * entryProgress,
+    y: startY + segmentY * entryProgress,
+  };
+}
+
 function update(delta) {
   game.shield.remaining = Math.max(0, game.shield.remaining - delta);
   game.shield.cooldownRemaining = Math.max(0, game.shield.cooldownRemaining - delta);
@@ -289,24 +314,46 @@ function update(delta) {
   }
 
   game.asteroids = game.asteroids.filter((asteroid) => {
+    const previousX = asteroid.x;
+    const previousY = asteroid.y;
     asteroid.x += asteroid.vx * delta;
     asteroid.y += asteroid.vy * delta;
     asteroid.rotation += asteroid.spin * delta;
 
+    let shieldImpact = null;
     if (game.shield.active) {
-      const protectedSatellite = game.satellites.find((satellite) => (
-        satellite.health > 0
-        && Math.hypot(asteroid.x - satellite.x, asteroid.y - satellite.y) < asteroid.radius + shieldRadius
-      ));
-      if (protectedSatellite) {
-        game.shieldImpacts.push({ x: asteroid.x, y: asteroid.y, age: 0, duration: 0.45 });
+      for (const satellite of game.satellites) {
+        if (satellite.health <= 0) continue;
+        shieldImpact = findSweptCircleImpact(
+          previousX,
+          previousY,
+          asteroid.x,
+          asteroid.y,
+          satellite.x,
+          satellite.y,
+          asteroid.radius + shieldRadius,
+        );
+        if (shieldImpact) break;
+      }
+      if (shieldImpact) {
+        game.shieldImpacts.push({ ...shieldImpact, age: 0, duration: 0.45 });
         return false;
       }
     }
 
     const target = game.satellites.find((satellite) => satellite.id === asteroid.targetId);
-    const distanceToTarget = target ? Math.hypot(asteroid.x - target.x, asteroid.y - target.y) : Infinity;
-    if (target && target.health > 0 && distanceToTarget < asteroid.radius + 18) {
+    const satelliteImpact = target && target.health > 0
+      ? findSweptCircleImpact(
+        previousX,
+        previousY,
+        asteroid.x,
+        asteroid.y,
+        target.x,
+        target.y,
+        asteroid.radius + target.collisionRadius,
+      )
+      : null;
+    if (satelliteImpact) {
       target.health -= 1;
       updateHud();
       if (game.satellites.every((satellite) => satellite.health <= 0)) endMission();
